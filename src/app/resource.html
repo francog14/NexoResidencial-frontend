@@ -1,0 +1,147 @@
+<header class="page-head">
+  <div><h1>{{page().title}}</h1><p>{{page().description}}</p></div>
+  @if(create();as add){ <button class="primary" (click)="open(null,add)"><nx-icon name="Plus"/>{{add.label}}</button> }
+  @if(page().key==='ingresos' && role!=='RESIDENTE'){
+    <a class="primary" routerLink="/visitas"><nx-icon name="visitas"/>Ir a visitas</a>
+  }
+</header>
+@if(issue()){ <p class="issue" role="alert">{{issue()}} <button class="link" (click)="load()">Reintentar</button></p> }
+@if(success()){ <p class="notice" role="status">{{success()}} <button class="icon" aria-label="Cerrar mensaje" (click)="success.set('')"><nx-icon name="X"/></button></p> }
+@if(single()){
+  @for(row of rows(); track row.id) {
+    <section class="panel single">
+      <div class="tile mint"><nx-icon [name]="page().key"/></div>
+      <dl>
+        @for(col of fields();track col[0]){
+          <div><dt>{{col[1]}}</dt><dd>{{show(row[col[0]])}}</dd></div>
+        }
+      </dl>
+      <div class="buttons">
+        @for(a of actions(row);track a.key){
+          <button [class]="$first?'primary':'outline'" (click)="open(row,a)">{{a.label}}</button>
+        }
+      </div>
+    </section>
+  }
+} @else {
+  <section class="panel records">
+    <div class="toolbar">
+      <label class="search"><nx-icon name="Search"/>
+        <input type="search" aria-label="Buscar" placeholder="Buscar en la lista" [value]="term()" (input)="term.set($any($event.target).value); number.set(1)">
+      </label>
+      @if(statuses().length || status()){
+        <select aria-label="Filtrar por estado" (change)="status.set($any($event.target).value); number.set(1)" [value]="status()">
+          <option value="">Todos los estados</option>
+          @for(s of statuses();track s){<option [value]="s">{{s}}</option>}
+        </select>
+      }
+      @if(dated()){
+        <label>Desde<input type="date" [value]="from()" (change)="from.set($any($event.target).value);number.set(1)"></label>
+        <label>Hasta<input type="date" [value]="to()" (change)="to.set($any($event.target).value);number.set(1)"></label>
+      }
+      <div class="tools">
+        @if(filtered()){<button class="link" (click)="clear()">Limpiar</button>}
+        <button class="icon" title="Actualizar" aria-label="Actualizar" [disabled]="loading()" (click)="load()"><nx-icon name="RefreshCw"/></button>
+        @if(role==='ADMIN'){
+          <button class="icon" title="Descargar CSV" aria-label="Descargar CSV" [disabled]="!results().length" (click)="download()"><nx-icon name="Download"/></button>
+          <button class="icon" title="Imprimir página" aria-label="Imprimir página" (click)="print()"><nx-icon name="Printer"/></button>
+        }
+      </div>
+    </div>
+    @if(shown().length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr>@for(col of page().columns;track col[0]){<th>{{col[1]}}</th>}<th>Detalle</th></tr></thead>
+          <tbody>
+            @for(row of shown();track row.id){
+              <tr (click)="open(row)">
+                @for(col of page().columns;track col[0]){
+                  <td [attr.data-label]="col[1]">
+                    @if(tag(col[0],row[col[0]])){
+                      <span class="tag" [class]="statusClass(row[col[0]])">{{show(row[col[0]])}}</span>
+                    } @else { <span class="clip">{{show(row[col[0]])}}</span> }
+                  </td>
+                }
+                <td><button class="link">Ver<nx-icon name="ChevronRight"/></button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pagination">
+        <span>{{results().length}} {{results().length===1?'registro':'registros'}}</span>
+        <button class="icon" aria-label="Anterior" [disabled]="index()<=1" (click)="number.set(index()-1)"><nx-icon name="ChevronLeft"/></button>
+        {{index()}} de {{total()}}
+        <button class="icon" aria-label="Siguiente" [disabled]="index()>=total()" (click)="number.set(index()+1)"><nx-icon name="ChevronRight"/></button>
+      </footer>
+    } @else {
+      <p class="empty" role="status"><nx-icon name="Inbox"/>{{loading()?'Cargando…':filtered()?'Ningún registro coincide con los filtros.':'Aún no hay registros.'}}</p>
+    }
+  </section>
+}
+<dialog #modal aria-labelledby="modal-title" (cancel)="$event.preventDefault();close()">
+  <div class="modal-head">
+    <h2 id="modal-title">{{action()?.label||page().title}}</h2>
+    <button type="button" aria-label="Cerrar" class="icon" (click)="close()" [disabled]="saving()"><nx-icon name="X"/></button>
+  </div>
+  @if(action();as a){
+    <form [formGroup]="form" (ngSubmit)="save()" (change)="syncChoices()">
+      <div class="form-body">
+        @if(a.confirm){<p>{{a.confirm}}</p>}
+        @if(preparing()){<p role="status">Consultando opciones…</p>}
+        @for(f of a.fields;track f.key){
+          @if(visible(f)){
+            <div class="field">
+              @if(f.type==='checkbox'){
+                <label class="check"><input type="checkbox" [formControlName]="f.key">{{f.label}}</label>
+              } @else {
+                <label [attr.for]="'input-'+f.key">{{f.label}}{{f.required?' *':''}}</label>
+                @switch(f.type){
+                  @case('select'){
+                    <select [id]="'input-'+f.key" [formControlName]="f.key">
+                      <option [ngValue]="null">Selecciona una opción</option>
+                      @for(opt of options(f);track opt.id){ <option [ngValue]="opt.id">{{opt.label}}</option> }
+                    </select>
+                  }
+                  @case('multiselect'){
+                    <div class="checks" role="group" [attr.aria-label]="f.label">
+                      @for(opt of options(f);track opt.id){
+                        <label class="check"><input type="checkbox" [checked]="form.controls[f.key].value.includes(opt.id)" (change)="toggle(f,opt.id)">{{opt.label}}</label>
+                      }
+                    </div>
+                  }
+                  @case('textarea'){ <textarea [id]="'input-'+f.key" rows="4" [formControlName]="f.key"></textarea> }
+                  @default{
+                    <input [id]="'input-'+f.key" [type]="f.type||'text'" [formControlName]="f.key"
+                      [attr.autocomplete]="f.type==='password'?(f.key==='actual'?'current-password':'new-password'):'off'"
+                      [attr.min]="f.min" [attr.max]="f.max">
+                  }
+                }
+              }
+              @if(f.hint){<small>{{f.hint}}</small>}
+              @if(f.source&&!preparing()&&!options(f).length){<small class="invalid">No hay opciones disponibles con estos datos.</small>}
+            </div>
+          }
+        }
+        @if(error()){<p class="issue" role="alert">{{error()}}</p>}
+      </div>
+      <div class="buttons">
+        <button type="button" class="outline" [disabled]="saving()" (click)="close()">Cancelar</button>
+        <button class="primary" [disabled]="preparing()||saving()||!api.online()">{{saving()?'Guardando…':a.confirm?'Confirmar':'Guardar'}}</button>
+      </div>
+    </form>
+  } @else if(selected();as row) {
+    <dl>
+      @for(col of fields();track col[0]){
+        <div><dt>{{col[1]}}</dt><dd>{{show(row[col[0]])}}</dd></div>
+      }
+    </dl>
+    @if(actions(row).length){
+      <div class="buttons">
+        @for(a of actions(row);track a.key){
+          <button [class]="$first?'primary':'outline'" (click)="open(row,a)">{{a.label}}</button>
+        }
+      </div>
+    }
+  }
+</dialog>

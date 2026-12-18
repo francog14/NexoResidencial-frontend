@@ -1,0 +1,76 @@
+<section class="welcome">
+  <div>
+    <div class="day">{{today()}}</div>
+    <h1>Hola, {{user.nombre.split(' ')[0]}}</h1>
+    <div class="shortcuts">
+      @for(key of actions;track key) {
+        <a [routerLink]="['/',key]" [class]="$first?'primary':'outline'"><nx-icon [name]="key"/>{{pageFor(key).title}}</a>
+      }
+    </div>
+  </div>
+  <img src="barrio.svg" alt="">
+</section>
+<div class="section-head">
+  <h2>{{heading}}</h2>
+  <button class="link" (click)="load()" [disabled]="loading()"><nx-icon name="RefreshCw"/>{{loading()?'Cargando…':'Actualizar'}}</button>
+</div>
+@if(error()){ <p class="issue" role="alert">{{error()}}</p> }
+@if(loading() && !list(keys[0]).length && !data()[keys[0]]){ <div class="loading" role="status">Cargando actividad…</div> }
+@if(data()[keys[0]]){
+  @if(super) {
+    <section class="panel">
+      @for(row of list('edificios'); track row.id) {
+        <a class="feed" routerLink="/edificios">
+          <span class="tile mint"><nx-icon name="edificios"/></span>
+          <span class="excerpt">{{row.nombre}}<small>{{row.direccion}} · {{row.unidades}} unidades</small></span>
+          <span class="tag" [class.green]="row.activo">{{row.activo?'Activo':'Inactivo'}}</span>
+        </a>
+      } @empty {<p class="empty">Aún no hay edificios. Ingresa en Edificios para crear tu primera comunidad.</p>}
+    </section>
+  } @else {
+    <div class="metrics">
+      @for(metric of metrics();track metric[1]){
+        <a [routerLink]="['/',metric[0]]">
+          <span [class]="'tile '+metric[3]"><nx-icon [name]="metric[0]"/></span>
+          <span><strong>{{metric[2]}}</strong>{{metric[1]}}</span>
+        </a>
+      }
+    </div>
+    <div class="overview">
+      <section class="panel activity">
+        <div class="panel-head"><h2>Actividad reciente</h2><nx-icon name="Clock3"/></div>
+        @for(item of recent();track item.key+item.row.id) {
+          <a class="feed" [routerLink]="['/',item.key]">
+            <span class="tile slate"><nx-icon [name]="item.key"/></span>
+            <span class="excerpt">{{item.title}}
+              <small>{{pageFor(item.key).title}} · {{show(item.row.fecha)}}</small>
+            </span>
+            @if(item.row.estado){ <span class="tag" [class]="statusClass(item.row.estado)">{{item.row.estado}}</span> }
+            <nx-icon name="ChevronRight"/>
+          </a>
+        } @empty { <p class="empty"><nx-icon name="Inbox"/>Aún no hay actividad.</p> }
+      </section>
+      <div class="aside-stack">
+        <section class="panel">
+          <div class="panel-head"><h2>Alertas de estacionamiento</h2><a routerLink="/ingresos" aria-label="Ver ingresos" class="icon"><nx-icon name="ArrowUpRight"/></a></div>
+          @for(row of alerts();track row.id){
+            <a routerLink="/ingresos" class="feed">
+              <span class="excerpt">{{row.patente}} · {{row.espacio}}<small>Límite {{show(row.limite)}}</small></span>
+              <span class="tag" [class]="statusClass(row.alerta)">{{row.alerta}}</span>
+            </a>
+          } @empty { <p class="clear"><nx-icon name="Check"/>Sin alertas de permanencia.</p> }
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Comunicados</h2><a routerLink="/comunicados" aria-label="Ver comunicados" class="icon"><nx-icon name="ArrowUpRight"/></a></div>
+          @for(row of notices().slice(0,3);track row.id) {
+            <a class="bulletin" routerLink="/comunicados">
+              @if(row.importante){<small class="tag amber">Importante</small>}
+              <strong>{{row.titulo}}</strong>
+              <span>{{row.mensaje}}</span>
+            </a>
+          } @empty { <p class="empty">No hay comunicados vigentes.</p> }
+        </section>
+      </div>
+    </div>
+  }
+}

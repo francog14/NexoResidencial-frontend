@@ -1,0 +1,49 @@
+<main class="login">
+  <section class="art">
+    <div class="brand"><img src="mark.svg" alt="">Nexo<span>Residencial</span></div>
+    <div class="slogan">Tu comunidad<br>conectada y segura.</div>
+    <img class="city" src="barrio.svg" alt="">
+  </section>
+  <section class="login-side">
+    <div class="login-box">
+      <div class="brand mobile"><img src="mark.svg" alt="">Nexo<span>Residencial</span></div>
+      @if (!api.online()) {<p class="issue" role="status">Sin conexión. Reconéctate para ingresar.</p>}
+      @if (api.note()) {<p class="notice" role="status">{{api.note()}}</p>}
+      @if (error()) {<p class="issue" role="alert">{{error()}}</p>}
+      @if (api.user(); as user) {
+        <h1>Elige tu acceso</h1>
+        <p class="lead">Selecciona la comunidad y el rol que quieres usar.</p>
+        @for (item of user.memberships;track item.id) {
+          <button class="pick" (click)="select(item.id)" [disabled]="busy()">
+            <nx-icon name="edificios"/><span>{{item.building}}<small>{{roleNames[item.role]}}</small></span>
+            <nx-icon name="ChevronRight"/>
+          </button>
+        } @empty { <p>No tienes accesos activos. Contacta a tu administrador.</p> }
+        <button class="link" (click)="leave()" [disabled]="busy()">Cerrar sesión</button>
+      } @else {
+        <div class="tile mint"><nx-icon [name]="mode==='login'?'LockKeyhole':'Mail'"/></div>
+        <h1>{{mode==='login'?'Iniciar sesión':mode==='recover'?'Recuperar acceso':'Nueva contraseña'}}</h1>
+        <p class="lead">{{mode==='login'?'Ingresa con la cuenta de tu comunidad.':mode==='recover'?'Te enviaremos un enlace a tu correo.':'Usa al menos 10 caracteres.'}}</p>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          @if (mode!=='reset') {
+            <label>Correo electrónico
+              <input type="email" formControlName="correo" autocomplete="username" placeholder="nombre@correo.cl" required>
+            </label>
+            @if(form.controls.correo.touched && form.controls.correo.invalid) { <small class="invalid">Ingresa un correo válido.</small> }
+          }
+          @if (mode!=='recover') {
+            <label for="pass">Contraseña</label>
+            <div class="secret">
+              <input id="pass" [type]="reveal?'text':'password'" formControlName="password" [attr.autocomplete]="mode==='login'?'current-password':'new-password'" required>
+              <button class="icon" type="button" (click)="reveal=!reveal" [attr.aria-label]="reveal?'Ocultar contraseña':'Mostrar contraseña'"><nx-icon [name]="reveal?'EyeOff':'Eye'"/></button>
+            </div>
+            @if(form.controls.password.touched && form.controls.password.invalid) { <small class="invalid">Revisa tu contraseña.</small> }
+          }
+          @if (mode==='login') { <button class="link forgot" type="button" (click)="change('recover')" [disabled]="busy()">¿Olvidaste tu contraseña?</button> }
+          <button class="primary" [disabled]="busy()||!api.online()">{{busy()?'Un momento…':mode==='login'?'Ingresar':mode==='recover'?'Enviar enlace':'Guardar contraseña'}}<nx-icon name="ArrowRight"/></button>
+          @if (mode!=='login') {<button type="button" class="link" (click)="change('login')" [disabled]="busy()"><nx-icon name="ArrowLeft"/>Volver al inicio de sesión</button>}
+        </form>
+      }
+    </div>
+  </section>
+</main>

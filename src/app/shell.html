@@ -1,0 +1,59 @@
+@if(user();as u) {
+  <a href="#contenido" class="skip" (click)="$event.preventDefault(); main.focus()">Ir al contenido</a>
+  @if(open){ <button class="backdrop" aria-label="Ocultar menú" (click)="open=false"></button> }
+  <aside [class.open]="open" id="menu">
+    <div class="sidebar-head">
+      <a routerLink="/" class="brand" (click)="open=false"><img src="mark.svg" alt="">Nexo<span>Residencial</span></a>
+      <button class="icon mobile" (click)="open=false" aria-label="Cerrar menú"><nx-icon name="X"/></button>
+    </div>
+    <nav aria-label="Principal">
+      <a routerLink="/" routerLinkActive="selected" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}" (click)="open=false"><nx-icon name="inicio"/>Inicio</a>
+      @for(group of groups();track group.label) {
+        <p>{{group.label}}</p>
+        @for(item of group.items;track item.key) {
+          <a [routerLink]="['/',item.key]" routerLinkActive="selected" ariaCurrentWhenActive="page" (click)="open=false">
+            <nx-icon [name]="item.key"/>{{item.title}}
+          </a>
+        }
+      }
+    </nav>
+    <footer>
+      <a routerLink="/perfil" (click)="open=false">
+        <span class="avatar">{{initials()}}</span>
+        <span>{{u.nombre}}<small>Mi perfil</small></span>
+      </a>
+      <button class="icon" title="Cerrar sesión" aria-label="Cerrar sesión" [disabled]="busy()" (click)="open=false;change()"><nx-icon name="LogOut"/></button>
+    </footer>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <button class="icon mobile" [attr.aria-expanded]="open" aria-label="Abrir menú" aria-controls="menu" (click)="open=true"><nx-icon name="Menu"/></button>
+      <span class="building-icon"><nx-icon name="edificios"/></span>
+      <div class="building">
+        @if(u.memberships.length>1){
+          <select aria-label="Cambiar comunidad o rol" #scope [disabled]="busy()" (change)="change(scope.value)">
+            @for(m of u.memberships;track m.id) {
+              <option [value]="m.id" [selected]="m.id===u.membershipId">{{m.building}} · {{roleNames[m.role]}}</option>
+            }
+          </select>
+        } @else {
+          <span>{{u.building || 'NexoResidencial'}}</span>
+        }
+      </div>
+      @if(u.role){ <span class="role">{{roleNames[u.role]}}</span> }
+      @if(u.role!=='SUPER'){
+        <a class="icon bell" routerLink="/avisos" [attr.aria-label]="'Notificaciones sin leer, '+unread()" title="Notificaciones">
+          <nx-icon name="avisos"/>
+          @if(unread()){ <b>{{unread()>99?'99+':unread()}}</b> }
+        </a>
+      }
+      <a class="avatar mobile" routerLink="/perfil" aria-label="Mi perfil">{{initials()}}</a>
+    </header>
+    <main id="contenido" #main tabindex="-1">
+      @if (!api.online()) {<p class="issue" role="status">Sin conexión. Los datos pueden estar desactualizados. Reconéctate para registrar cambios.</p>}
+      @if(error()){<p class="issue" role="alert">{{error()}}</p>}
+      @if(key()==='inicio') { <app-home/> }
+      @for(page of current();track page.key) { <app-resource [page]="page" (changed)="refresh()"/> }
+    </main>
+  </div>
+}
